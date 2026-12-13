@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lecture Runner | Gynecological Nursing</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#1b0f2e;font-family:Arial,"Segoe UI",Tahoma,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:8px 12px;z-index:5;pointer-events:none}
+.chip{background:rgba(0,0,0,.45);border-radius:14px;padding:6px 12px;font-weight:bold;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#hearts span{font-size:20px;margin-left:2px;filter:drop-shadow(0 1px 2px #000)}
+#qpanel{position:fixed;left:50%;transform:translateX(-50%);top:58px;width:min(94vw,520px);background:rgba(20,10,40,.92);border:2px solid #ffd23f;border-radius:16px;padding:10px 12px;z-index:6;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#timerbar{height:9px;border-radius:6px;background:#442;overflow:hidden;margin-bottom:8px}
+#timerfill{height:100%;width:100%;background:linear-gradient(90deg,#3ddc84,#ffd23f,#ff5c5c)}
+#qtext{font-size:15px;font-weight:bold;line-height:1.35}
+#qtextar{font-size:13px;color:#ffd9ea;direction:rtl;text-align:right;margin:4px 0 8px;line-height:1.4}
+.opt{display:flex;gap:8px;align-items:flex-start;background:rgba(255,255,255,.07);border-radius:10px;padding:6px 8px;margin-top:5px;font-size:13px}
+.opt b{min-width:24px;height:24px;border-radius:50%;background:#ffd23f;color:#222;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.opt .ar{display:block;direction:rtl;text-align:right;color:#ffd9ea;font-size:12px;margin-top:2px}
+.opt.sel{background:rgba(61,220,132,.25);outline:2px solid #3ddc84}
+#hint{font-size:11px;color:#bcd;margin-top:6px;text-align:center}
+#explain,#start,#final{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;z-index:10;background:rgba(10,5,25,.72)}
+.card{background:linear-gradient(160deg,#fff7fb,#eef6ff);color:#1d1333;border-radius:20px;padding:18px 16px;width:min(94vw,500px);max-height:92vh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.banner{font-size:22px;font-weight:bold;text-align:center;padding:8px;border-radius:12px;color:#fff;margin-bottom:10px}
+.ok{background:linear-gradient(90deg,#16a34a,#22c55e)}.bad{background:linear-gradient(90deg,#dc2626,#f97316)}
+.card h3{font-size:14px;color:#6b21a8;margin:10px 0 3px}
+.card p{font-size:14px;line-height:1.45}
+.card .ar{direction:rtl;text-align:right;font-size:14px;line-height:1.5;color:#334}
+.sec{font-size:12px;background:#ede9fe;color:#5b21b6;border-radius:8px;padding:6px 8px;margin-top:8px;text-align:center}
+.btn{display:block;width:100%;margin-top:12px;border:none;border-radius:14px;padding:13px;font-size:17px;font-weight:bold;color:#fff;background:linear-gradient(90deg,#7c3aed,#ec4899);cursor:pointer;box-shadow:0 4px 0 #4c1d95}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #4c1d95}
+.btn.alt{background:linear-gradient(90deg,#0ea5e9,#22d3ee);box-shadow:0 4px 0 #075985}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+h1.title{font-size:34px;text-align:center;background:linear-gradient(90deg,#ffd23f,#ff6ec7,#4cc9f0);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:4px}
+.sub{text-align:center;font-size:14px;color:#444;margin-bottom:8px}
+.stats{display:flex;gap:8px;justify-content:space-around;margin:8px 0}
+.stat{flex:1;background:#fff;border-radius:12px;padding:8px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.stat b{display:block;font-size:22px;color:#7c3aed}
+.stat small{font-size:11px;color:#555}
+.topic{display:flex;justify-content:space-between;background:#fde68a;border-radius:10px;padding:6px 10px;margin-top:5px;font-size:13px}
+.qlist{font-size:12px;margin-top:4px;padding-left:16px;color:#333}
+.qlist li{margin-bottom:3px}
+.wm{position:fixed;bottom:4px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,255,.75);z-index:4;pointer-events:none}
+.lbl{font-size:12px;color:#444;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div class="chip">⭐ <span id="score">0</span></div>
+  <div class="chip">🪙 <span id="coins">0</span></div>
+  <div class="chip" id="hearts">❤️❤️❤️</div>
+</div>
+
+<div id="qpanel">
+  <div id="timerbar"><div id="timerfill"></div></div>
+  <div id="qtext"></div>
+  <div id="qtextar" dir="rtl"></div>
+  <div id="opts"></div>
+  <div id="hint">Swipe / ← → to move to your answer's lane (A-D). Tap or Space to lock. · اسحب أو استخدم الأسهم للانتقال إلى مسار الإجابة</div>
+</div>
+
+<div id="start" style="display:flex">
+  <div class="card">
+    <h1 class="title">Lecture Runner</h1>
+    <div class="sub">Maternity &amp; Gynecological Nursing · 80 questions</div>
+    <div class="sub" dir="rtl">تمريض الأمومة والنساء · 80 سؤال</div>
+    <p style="font-size:14px;margin-top:10px">• Run and collect coins. A gate with a question stops you.<br>• Move to the lane of your answer (A, B, C or D).<br>• Correct = +10 points. Wrong or time out (25s) = lose 1 life.<br>• Each answer shows an explanation in English and Arabic.</p>
+    <div class="ar" dir="rtl" style="margin-top:8px;font-size:14px">• اجمع العملات. البوابة تفتح لك سؤالاً، انتقل إلى مسار إجابتك. الصحيحة +10 نقاط، والخاطئة أو انتهاء الوقت (25 ثانية) تخسر حياة.</div>
+    <button class="btn" id="startBtn">▶ Start</button>
+  </div>
+</div>
+
+<div id="explain">
+  <div class="card">
+    <div id="banner" class="banner"></div>
+    <h3>Correct answer · الإجابة الصحيحة</h3>
+    <p id="exCorrect"></p>
+    <p class="ar" id="exCorrectAr"></p>
+    <h3>Explanation · الشرح</h3>
+    <p id="exEn"></p>
+    <p class="ar" id="exAr"></p>
+    <div class="sec" id="exSec"></div>
+    <button class="btn" id="contBtn">Continue ▶ · متابعة</button>
+  </div>
+</div>
+
+<div id="final">
+  <div class="card">
+    <h1 class="title" style="font-size:28px">Game Over</h1>
+    <div class="sub" id="finalMsg"></div>
+    <div class="stats">
+      <div class="stat"><b id="fScore">0</b><small>Score</small></div>
+      <div class="stat"><b id="fCorrect">0</b><small>Correct</small></div>
+      <div class="stat"><b id="fCoins">0</b><small>Coins</small></div>
+    </div>
+    <h3>Missed topics · المواضيع التي أخطأت فيها</h3>
+    <div id="topics"></div>
+    <h3>Missed questions · الأسئلة التي أخطأت فيها</h3>
+    <ul class="qlist" id="mlist"></ul>
+    <button class="btn" id="againBtn">🔁 Play again · العب مرة أخرى</button>
+    <button class="btn alt" id="retryBtn">🎯 Retry missed · أعد الأسئلة الخاطئة</button>
+  </div>
+</div>
+
+<div class="wm">© حقوق محفوظة | @hhhhzh2</div>
+
+<script>
+const QS = [{"q": "What is the main definition of a hospital in this lecture?", "qa": "ما التعريف الأساسي للمستشفى في هذه المحاضرة؟", "o": [["An institution open 24 hours providing diagnostic, curative, preventive and rehabilitative care", "مؤسسة مفتوحة 24 ساعة تقدم الرعاية التشخيصية والعلاجية والوقائية والتأهيلية"], ["A clinic providing only surgery", "عيادة تقدم الجراحة فقط"], ["A research center only", "مركز أبحاث فقط"], ["A place open only during working hours", "مكان مفتوح في ساعات الدوام فقط"]], "a": 0, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: An institution open 24 hours providing diagnostic, curative, preventive and rehabilitative care. Source: lecture section \"Hospital orientation and nursing organization\" (p.4).", "الإجابة الصحيحة: مؤسسة مفتوحة 24 ساعة تقدم الرعاية التشخيصية والعلاجية والوقائية والتأهيلية. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.4)."], "pg": "p.4"}, {"q": "Which level of health care includes health centers and community clinics?", "qa": "أي مستوى من الرعاية الصحية يشمل المراكز الصحية والعيادات المجتمعية؟", "o": [["Quaternary", "الرابعة"], ["Primary", "الأولية"], ["Secondary", "الثانوية"], ["Tertiary", "الثالثية"]], "a": 1, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Primary. Source: lecture section \"Hospital orientation and nursing organization\" (p.5).", "الإجابة الصحيحة: الأولية. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.5)."], "pg": "p.5"}, {"q": "Gynecologic oncology and infertility clinics belong to which level?", "qa": "عيادة أورام النساء والعقم تتبع أي مستوى؟", "o": [["Primary", "الأولية"], ["Secondary", "الثانوية"], ["Tertiary", "الثالثية"], ["Community", "المجتمعية"]], "a": 2, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Tertiary. Source: lecture section \"Hospital orientation and nursing organization\" (p.5).", "الإجابة الصحيحة: الثالثية. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.5)."], "pg": "p.5"}, {"q": "Who plans and leads the nursing service in the hospital?", "qa": "من يخطط ويقود خدمة التمريض في المستشفى؟", "o": [["Student nurse", "طالب التمريض"], ["Head nurse of the ward only", "رئيس تمريض القسم فقط"], ["Staff nurse", "الممرض المباشر"], ["Director of nursing", "مدير التمريض"]], "a": 3, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Director of nursing. Source: lecture section \"Hospital orientation and nursing organization\" (p.6).", "الإجابة الصحيحة: مدير التمريض. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.6)."], "pg": "p.6"}, {"q": "In the Emergency unit, which nursing task is listed?", "qa": "في وحدة الطوارئ، ما المهمة التمريضية المذكورة؟", "o": [["Triage, IV line and blood samples", "الفرز والوريد وعينات الدم"], ["Sterilizing instruments", "تعقيم الأدوات"], ["Preparing the operating theatre", "تجهيز غرفة العمليات"], ["Teaching family planning", "تعليم تنظيم الأسرة"]], "a": 0, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Triage, IV line and blood samples. Source: lecture section \"Hospital orientation and nursing organization\" (p.8).", "الإجابة الصحيحة: الفرز والوريد وعينات الدم. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.8)."], "pg": "p.8"}, {"q": "In the outpatient path, what comes right after registration?", "qa": "في مسار العيادات الخارجية، ماذا يأتي بعد التسجيل مباشرة؟", "o": [["Discharge", "الخروج"], ["Triage", "الفرز"], ["Surgery", "الجراحة"], ["Education", "التثقيف"]], "a": 1, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Triage. Source: lecture section \"Hospital orientation and nursing organization\" (p.11).", "الإجابة الصحيحة: الفرز. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.11)."], "pg": "p.11"}, {"q": "What is the first step in the inpatient path?", "qa": "ما الخطوة الأولى في مسار التنويم الداخلي؟", "o": [["Discharge", "الخروج"], ["Recovery", "الإفاقة"], ["Admission", "القبول"], ["Ward care", "رعاية القسم"]], "a": 2, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Admission. Source: lecture section \"Hospital orientation and nursing organization\" (p.12).", "الإجابة الصحيحة: القبول. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.12)."], "pg": "p.12"}, {"q": "Who leads medical decisions and surgery in the gynecological team?", "qa": "من يقود القرارات الطبية والجراحة في الفريق النسائي؟", "o": [["Pharmacist", "الصيدلي"], ["Social worker", "الأخصائي الاجتماعي"], ["Nurse", "الممرض"], ["Gynecologist", "طبيب النساء"]], "a": 3, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Gynecologist. Source: lecture section \"Hospital orientation and nursing organization\" (p.14).", "الإجابة الصحيحة: طبيب النساء. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.14)."], "pg": "p.14"}, {"q": "In SBAR, which part includes what needs to be done and who to inform?", "qa": "في SBAR، أي جزء يشمل ما يجب فعله ومن يجب إبلاغه؟", "o": [["Recommendation", "التوصية"], ["Situation", "الوضع"], ["Background", "الخلفية"], ["Assessment", "التقييم"]], "a": 0, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Recommendation. Source: lecture section \"Hospital orientation and nursing organization\" (p.15).", "الإجابة الصحيحة: التوصية. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.15)."], "pg": "p.15"}, {"q": "How long should you wash hands with soap and water if hands are visibly soiled?", "qa": "كم مدة غسل اليدين بالماء والصابون إذا كانت متسخة بشكل واضح؟", "o": [["20 to 30 seconds", "من 20 إلى 30 ثانية"], ["40 to 60 seconds", "من 40 إلى 60 ثانية"], ["2 minutes", "دقيقتان"], ["5 to 10 seconds", "من 5 إلى 10 ثوان"]], "a": 1, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: 40 to 60 seconds. Source: lecture section \"Hospital orientation and nursing organization\" (p.17).", "الإجابة الصحيحة: من 40 إلى 60 ثانية. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.17)."], "pg": "p.17"}, {"q": "Alcohol rub is used for how long if hands are not soiled?", "qa": "كم مدة استخدام المطهر الكحولي إذا لم تكن اليدان متسختين؟", "o": [["1 minute", "دقيقة"], ["5 to 10 seconds", "من 5 إلى 10 ثوان"], ["20 to 30 seconds", "من 20 إلى 30 ثانية"], ["40 to 60 seconds", "من 40 إلى 60 ثانية"]], "a": 2, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: 20 to 30 seconds. Source: lecture section \"Hospital orientation and nursing organization\" (p.17).", "الإجابة الصحيحة: من 20 إلى 30 ثانية. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.17)."], "pg": "p.17"}, {"q": "When putting on PPE, which item comes first?", "qa": "عند ارتداء معدات الوقاية، أي عنصر يأتي أولا؟", "o": [["Eye protection", "واقي العين"], ["Gloves", "القفازات"], ["Mask", "الكمامة"], ["Hand hygiene", "غسل اليدين"]], "a": 3, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Hand hygiene. Source: lecture section \"Hospital orientation and nursing organization\" (p.18).", "الإجابة الصحيحة: غسل اليدين. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.18)."], "pg": "p.18"}, {"q": "When taking off PPE, which item is removed first?", "qa": "عند خلع معدات الوقاية، أي عنصر يخلع أولا؟", "o": [["Gloves", "القفازات"], ["Mask", "الكمامة"], ["Gown", "المعطف"], ["Hand hygiene", "غسل اليدين"]], "a": 0, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Gloves. Source: lecture section \"Hospital orientation and nursing organization\" (p.18).", "الإجابة الصحيحة: القفازات. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.18)."], "pg": "p.18"}, {"q": "Which right means the patient can say no to a procedure?", "qa": "أي حق يعني أن المريض يستطيع الرفض لإجراء ما؟", "o": [["Confidentiality", "السرية"], ["Right to refuse", "حق الرفض"], ["Dignity", "الكرامة"], ["Privacy", "الخصوصية"]], "a": 1, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Right to refuse. Source: lecture section \"Hospital orientation and nursing organization\" (p.19).", "الإجابة الصحيحة: حق الرفض. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.19)."], "pg": "p.19"}, {"q": "Who explains the procedure before informed consent?", "qa": "من يشرح الإجراء قبل الموافقة المستنيرة؟", "o": [["Student nurse only", "طالب التمريض فقط"], ["Porter", "العامل المساعد"], ["Doctor", "الطبيب"], ["Cleaner", "عامل النظافة"]], "a": 2, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Doctor. Source: lecture section \"Hospital orientation and nursing organization\" (p.19).", "الإجابة الصحيحة: الطبيب. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.19)."], "pg": "p.19"}, {"q": "Which is a correct way to correct a documentation error?", "qa": "ما الطريقة الصحيحة لتصحيح خطأ في التوثيق؟", "o": [["Rewrite over it", "الكتابة فوقه"], ["Leave it unchanged", "تركه كما هو"], ["Erase it completely", "محوه تماما"], ["Draw one line, write 'error' and sign", "خط واحد وكتابة كلمة خطأ والتوقيع"]], "a": 3, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Draw one line, write 'error' and sign. Source: lecture section \"Hospital orientation and nursing organization\" (p.20).", "الإجابة الصحيحة: خط واحد وكتابة كلمة خطأ والتوقيع. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.20)."], "pg": "p.20"}, {"q": "What does NPO mean?", "qa": "ماذا تعني NPO؟", "o": [["Nothing by mouth", "ممنوع الأكل والشرب"], ["Normal postoperative observation", "المراقبة الطبيعية بعد العملية"], ["New patient order", "أمر مريض جديد"], ["Non-pregnant only", "لغير الحوامل فقط"]], "a": 0, "sec": ["Hospital orientation and nursing organization", "تعريف المستشفى وتنظيم التمريض"], "ex": ["Correct answer: Nothing by mouth. Source: lecture section \"Hospital orientation and nursing organization\" (p.21).", "الإجابة الصحيحة: ممنوع الأكل والشرب. المصدر: قسم \"تعريف المستشفى وتنظيم التمريض\" في المحاضرة (p.21)."], "pg": "p.21"}, {"q": "What is the correct order of the gynecological assessment steps?", "qa": "ما الترتيب الصحيح لخطوات التقييم النسائي؟", "o": [["Pelvic exam, history, general exam", "الفحص الحوضي ثم التاريخ ثم الفحص العام"], ["History, general, abdominal, pelvic, investigations", "التاريخ ثم العام ثم البطن ثم الحوض ثم الفحوصات"], ["Investigations, history, pelvic", "الفحوصات ثم التاريخ ثم الحوض"], ["General, investigations, history", "العام ثم الفحوصات ثم التاريخ"]], "a": 1, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: History, general, abdominal, pelvic, investigations. Source: lecture section \"Gynecological assessment\" (p.24).", "الإجابة الصحيحة: التاريخ ثم العام ثم البطن ثم الحوض ثم الفحوصات. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.24)."], "pg": "p.24"}, {"q": "Before a pelvic examination, what must be offered?", "qa": "قبل الفحص الحوضي، ما الذي يجب تقديمه؟", "o": [["A cup of tea", "كوب شاي"], ["A prescription", "وصفة طبية"], ["A chaperone", "مرافق"], ["A bill", "فاتورة"]], "a": 2, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: A chaperone. Source: lecture section \"Gynecological assessment\" (p.25).", "الإجابة الصحيحة: مرافق. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.25)."], "pg": "p.25"}, {"q": "When exploring a presenting complaint, what does SOCRATES-style questioning ask about?", "qa": "عند استكشاف الشكوى الرئيسية، ماذا يسأل أسلوب SOCRATES؟", "o": [["Only the family", "العائلة فقط"], ["Only medications", "الأدوية فقط"], ["Only the cost", "التكلفة فقط"], ["Site, onset, character, radiation, timing and severity", "الموقع والبداية والطبيعة والانتشار والتوقيت والشدة"]], "a": 3, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Site, onset, character, radiation, timing and severity. Source: lecture section \"Gynecological assessment\" (p.28).", "الإجابة الصحيحة: الموقع والبداية والطبيعة والانتشار والتوقيت والشدة. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.28)."], "pg": "p.28"}, {"q": "What is a normal menstrual cycle length?", "qa": "ما طول الدورة الشهرية الطبيعي؟", "o": [["21 to 35 days", "من 21 إلى 35 يوما"], ["40 to 60 days", "من 40 إلى 60 يوما"], ["Always 28 days exactly", "28 يوما بالضبط دائما"], ["7 to 14 days", "من 7 إلى 14 يوما"]], "a": 0, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: 21 to 35 days. Source: lecture section \"Gynecological assessment\" (p.29).", "الإجابة الصحيحة: من 21 إلى 35 يوما. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.29)."], "pg": "p.29"}, {"q": "What is the normal duration of menstrual bleeding?", "qa": "ما المدة الطبيعية للنزيف الحيضي؟", "o": [["About 2 months", "حوالي شهرين"], ["About 2 to 7 days", "حوالي 2 إلى 7 أيام"], ["About 14 days", "حوالي 14 يوما"], ["About 1 hour", "حوالي ساعة"]], "a": 1, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: About 2 to 7 days. Source: lecture section \"Gynecological assessment\" (p.29).", "الإجابة الصحيحة: حوالي 2 إلى 7 أيام. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.29)."], "pg": "p.29"}, {"q": "What is polymenorrhea?", "qa": "ما هو Polymenorrhea؟", "o": [["No periods", "غياب الدورة"], ["Painful periods", "دورات مؤلمة"], ["Cycle shorter than 21 days", "دورة أقصر من 21 يوما"], ["Cycle longer than 35 days", "دورة أطول من 35 يوما"]], "a": 2, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Cycle shorter than 21 days. Source: lecture section \"Gynecological assessment\" (p.30).", "الإجابة الصحيحة: دورة أقصر من 21 يوما. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.30)."], "pg": "p.30"}, {"q": "What is oligomenorrhea?", "qa": "ما هو Oligomenorrhea؟", "o": [["Heavy bleeding", "نزيف غزير"], ["Bleeding after menopause", "نزيف بعد سن اليأس"], ["Cycle shorter than 21 days", "دورة أقصر من 21 يوما"], ["Cycle longer than 35 days", "دورة أطول من 35 يوما"]], "a": 3, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Cycle longer than 35 days. Source: lecture section \"Gynecological assessment\" (p.30).", "الإجابة الصحيحة: دورة أطول من 35 يوما. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.30)."], "pg": "p.30"}, {"q": "Primary amenorrhea means no menses by what age?", "qa": "الانقطاع الأولي للدورة يعني عدم الحيض حتى عمر كم؟", "o": [["15 years with no secondary sex characteristics", "15 سنة مع غياب الصفات الجنسية الثانوية"], ["20 years", "20 سنة"], ["10 years", "10 سنوات"], ["12 years", "12 سنة"]], "a": 0, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: 15 years with no secondary sex characteristics. Source: lecture section \"Gynecological assessment\" (p.30).", "الإجابة الصحيحة: 15 سنة مع غياب الصفات الجنسية الثانوية. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.30)."], "pg": "p.30"}, {"q": "Postmenopausal bleeding is bleeding after how long without a period?", "qa": "النزيف بعد انقطاع الطمث يكون بعد كم من الوقت بدون دورة؟", "o": [["6 months", "6 أشهر"], ["12 months or more", "12 شهرا أو أكثر"], ["1 week", "أسبوع واحد"], ["3 months", "3 أشهر"]], "a": 1, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: 12 months or more. Source: lecture section \"Gynecological assessment\" (p.30).", "الإجابة الصحيحة: 12 شهرا أو أكثر. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.30)."], "pg": "p.30"}, {"q": "In G/P notation, what does G stand for?", "qa": "في تدوين G/P، ماذا يعني G؟", "o": [["Gonorrhea", "السيلان"], ["Growth", "النمو"], ["Gravida: total pregnancies", "الحمل: العدد الكلي للحمل"], ["Gynecology", "أمراض النساء"]], "a": 2, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Gravida: total pregnancies. Source: lecture section \"Gynecological assessment\" (p.31).", "الإجابة الصحيحة: الحمل: العدد الكلي للحمل. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.31)."], "pg": "p.31"}, {"q": "A patient is recorded as G3 P2+1. How many births does she have?", "qa": "سجلت مريضة بأنها G3 P2+1. كم عدد ولاداتها؟", "o": [["3", "3"], ["0", "0"], ["1", "1"], ["2", "2"]], "a": 3, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: 2. Source: lecture section \"Gynecological assessment\" (p.31).", "الإجابة الصحيحة: 2. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.31)."], "pg": "p.31"}, {"q": "In G3 P2+1, what does the +1 represent?", "qa": "في G3 P2+1، ماذا يمثل الرقم +1؟", "o": [["One miscarriage or termination", "إجهاض أو إنهاء حمل واحد"], ["One twin pregnancy", "حمل توأم واحد"], ["One current pregnancy", "حمل حالي واحد"], ["One living child", "طفل حي واحد"]], "a": 0, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: One miscarriage or termination. Source: lecture section \"Gynecological assessment\" (p.31).", "الإجابة الصحيحة: إجهاض أو إنهاء حمل واحد. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.31)."], "pg": "p.31"}, {"q": "What is the correct order of palpation in abdominal examination?", "qa": "ما الترتيب الصحيح للتحسس في فحص البطن؟", "o": [["Deeply then lightly", "بعمق ثم بخفة"], ["Lightly then deeply, starting away from pain", "بخفة ثم بعمق، ابتداء بعيدا عن الألم"], ["Only deeply", "بعمق فقط"], ["Start at the painful area", "البدء من موضع الألم"]], "a": 1, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Lightly then deeply, starting away from pain. Source: lecture section \"Gynecological assessment\" (p.34).", "الإجابة الصحيحة: بخفة ثم بعمق، ابتداء بعيدا عن الألم. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.34)."], "pg": "p.34"}, {"q": "What test is used to detect ascites?", "qa": "ما الفحص المستخدم للكشف عن الاستسقاء؟", "o": [["Urine test", "تحليل البول"], ["Eye test", "فحص العين"], ["Shifting dullness on percussion", "الخمود المتحرك عند القرع"], ["Blood pressure", "ضغط الدم"]], "a": 2, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Shifting dullness on percussion. Source: lecture section \"Gynecological assessment\" (p.34).", "الإجابة الصحيحة: الخمود المتحرك عند القرع. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.34)."], "pg": "p.34"}, {"q": "What is the first stage of pelvic examination?", "qa": "ما المرحلة الأولى من الفحص الحوضي؟", "o": [["Ultrasound", "الموجات فوق الصوتية"], ["Speculum", "المنظار"], ["Bimanual", "الفحص الثنائي"], ["Inspection of external genitalia", "فحص الأعضاء الخارجية"]], "a": 3, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Inspection of external genitalia. Source: lecture section \"Gynecological assessment\" (p.35).", "الإجابة الصحيحة: فحص الأعضاء الخارجية. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.35)."], "pg": "p.35"}, {"q": "In the speculum stage, what is checked?", "qa": "في مرحلة المنظار، ماذا يفحص؟", "o": [["Vagina and cervix", "المهبل وعنق الرحم"], ["Ovaries", "المبيضان"], ["Bladder", "المثانة"], ["Uterus size", "حجم الرحم"]], "a": 0, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Vagina and cervix. Source: lecture section \"Gynecological assessment\" (p.35).", "الإجابة الصحيحة: المهبل وعنق الرحم. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.35)."], "pg": "p.35"}, {"q": "In the speculum exam, what finding suggests infection?", "qa": "في فحص المنظار، أي نتيجة تشير إلى العدوى؟", "o": [["Pink smooth cervix", "عنق وردي أملس"], ["Purulent discharge or contact bleeding", "إفراز قيحي أو نزيف عند الاحتكاك"], ["Round os in nulliparous women", "فتحة مستديرة عند من لم تلد"], ["Nabothian cyst", "كيس نابوتي"]], "a": 1, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Purulent discharge or contact bleeding. Source: lecture section \"Gynecological assessment\" (p.36).", "الإجابة الصحيحة: إفراز قيحي أو نزيف عند الاحتكاك. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.36)."], "pg": "p.36"}, {"q": "Cervical motion tenderness is a sign of which conditions?", "qa": "ألم حركة عنق الرحم علامة على أي حالات؟", "o": [["Common cold", "نزلة البرد"], ["Constipation", "الإمساك"], ["PID or ectopic pregnancy", "الالتهاب الحوضي أو الحمل خارج الرحم"], ["Normal menstruation", "الدورة الطبيعية"]], "a": 2, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: PID or ectopic pregnancy. Source: lecture section \"Gynecological assessment\" (p.38).", "الإجابة الصحيحة: الالتهاب الحوضي أو الحمل خارج الرحم. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.38)."], "pg": "p.38"}, {"q": "A fixed uterus on bimanual examination suggests:", "qa": "الرحم المثبت عند الفحص الثنائي يشير إلى:", "o": [["Normal findings", "نتائج طبيعية"], ["Pregnancy only", "الحمل فقط"], ["Kidney stones", "حصوات الكلى"], ["Endometriosis or adhesions", "بطانة الرحم المهاجرة أو الالتصاقات"]], "a": 3, "sec": ["Gynecological assessment", "التقييم النسائي"], "ex": ["Correct answer: Endometriosis or adhesions. Source: lecture section \"Gynecological assessment\" (p.38).", "الإجابة الصحيحة: بطانة الرحم المهاجرة أو الالتصاقات. المصدر: قسم \"التقييم النسائي\" في المحاضرة (p.38)."], "pg": "p.38"}, {"q": "What is the most common age range for uterine fibroids?", "qa": "ما الفئة العمرية الأكثر شيوعا للأورام الليفية الرحمية؟", "o": [["30 to 50 years", "من 30 إلى 50 سنة"], ["Over 70", "أكثر من 70"], ["Only after 60", "بعد سن 60 فقط"], ["Under 15", "أقل من 15"]], "a": 0, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: 30 to 50 years. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.46).", "الإجابة الصحيحة: من 30 إلى 50 سنة. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.46)."], "pg": "p.46"}, {"q": "Which fibroid type is the most common?", "qa": "أي نوع من الأورام الليفية هو الأكثر شيوعا؟", "o": [["Subserosal", "تحت المصلية"], ["Intramural", "داخل الجدار"], ["Submucosal", "تحت البطانة"], ["Pedunculated outside", "المعلقة خارجيا"]], "a": 1, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Intramural. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.47).", "الإجابة الصحيحة: داخل الجدار. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.47)."], "pg": "p.47"}, {"q": "Which fibroid type causes the heaviest bleeding?", "qa": "أي نوع من الأورام الليفية يسبب أغزر نزيف؟", "o": [["Subserosal", "تحت المصلية"], ["Intramural", "داخل الجدار"], ["Submucosal", "تحت البطانة"], ["Cervical", "عنقي"]], "a": 2, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Submucosal. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.47).", "الإجابة الصحيحة: تحت البطانة. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.47)."], "pg": "p.47"}, {"q": "Which symptom suggests degeneration or torsion of a fibroid?", "qa": "أي عرض يشير إلى تنكس الورم الليفي أو التوائه؟", "o": [["Dry skin", "جفاف الجلد"], ["Hair loss", "تساقط الشعر"], ["Mild constipation", "إمساك خفيف"], ["Sudden severe pain", "ألم مفاجئ شديد"]], "a": 3, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Sudden severe pain. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.48).", "الإجابة الصحيحة: ألم مفاجئ شديد. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.48)."], "pg": "p.48"}, {"q": "Which drug is given to reduce heavy bleeding from fibroids?", "qa": "أي دواء يعطى لتقليل النزيف الغزير من الأورام الليفية؟", "o": [["Tranexamic acid", "حمض الترانيكساميك"], ["Insulin", "الأنسولين"], ["Antibiotic eye drops", "قطرات مضاد حيوي للعين"], ["Vitamin C", "فيتامين C"]], "a": 0, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Tranexamic acid. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.49).", "الإجابة الصحيحة: حمض الترانيكساميك. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.49)."], "pg": "p.49"}, {"q": "Which surgery removes fibroids and keeps the uterus?", "qa": "أي جراحة تزيل الأورام الليفية وتبقي الرحم؟", "o": [["Hysterectomy", "استئصال الرحم"], ["Myomectomy", "استئصال الورم الليفي"], ["Oophorectomy", "استئصال المبيض"], ["Cystectomy", "استئصال الكيس"]], "a": 1, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Myomectomy. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.49).", "الإجابة الصحيحة: استئصال الورم الليفي. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.49)."], "pg": "p.49"}, {"q": "Fibroid nursing care includes which action before surgery?", "qa": "تمريض الورم الليفي يتضمن أي إجراء قبل الجراحة؟", "o": [["Give food before surgery", "إعطاء الطعام قبل الجراحة"], ["Ignore consent", "تجاهل الموافقة"], ["Explain, obtain consent, fasting and blood tests", "الشرح والموافقة والصيام وفحوصات الدم"], ["Skip explanation", "تجاهل الشرح"]], "a": 2, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Explain, obtain consent, fasting and blood tests. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.50).", "الإجابة الصحيحة: الشرح والموافقة والصيام وفحوصات الدم. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.50)."], "pg": "p.50"}, {"q": "Which is a major cause of genital prolapse?", "qa": "ما السبب الرئيسي لهبوط الأعضاء التناسلية؟", "o": [["Eating fruits", "تناول الفواكه"], ["Cold weather", "الطقس البارد"], ["Wearing glasses", "ارتداء النظارات"], ["Many vaginal births or a long difficult labor", "الولادات المهبلية الكثيرة أو الولادة المتعسرة الطويلة"]], "a": 3, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Many vaginal births or a long difficult labor. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.51).", "الإجابة الصحيحة: الولادات المهبلية الكثيرة أو الولادة المتعسرة الطويلة. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.51)."], "pg": "p.51"}, {"q": "In uterine prolapse, what is the 3rd degree?", "qa": "في هبوط الرحم، ما هي الدرجة الثالثة؟", "o": [["Uterus outside the body", "الرحم خارج الجسم"], ["Uterus in the abdomen", "الرحم في البطن"], ["Cervix inside the vagina", "العنق داخل المهبل"], ["Cervix at the opening", "العنق عند الفتحة"]], "a": 0, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Uterus outside the body. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.52).", "الإجابة الصحيحة: الرحم خارج الجسم. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.52)."], "pg": "p.52"}, {"q": "Which non-surgical treatment is first line for prolapse?", "qa": "أي علاج غير جراحي هو الخط الأول للهبوط؟", "o": [["Bed rest for a year", "الراحة في السرير لسنة"], ["Pelvic floor (Kegel) exercises", "تمارين قاع الحوض (كيجل)"], ["Immediate surgery", "الجراحة الفورية"], ["Antibiotics only", "المضادات الحيوية فقط"]], "a": 1, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Pelvic floor (Kegel) exercises. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.54).", "الإجابة الصحيحة: تمارين قاع الحوض (كيجل). المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.54)."], "pg": "p.54"}, {"q": "What is the most common type of ovarian cyst?", "qa": "ما النوع الأكثر شيوعا من الأكياس المبيضية؟", "o": [["Cystadenoma", "كيس الغدة المخاطية"], ["Dermoid", "الجلدي"], ["Functional (follicular and corpus luteum)", "الوظيفي (الجريبي والجسم الأصفر)"], ["Endometrioma", "البطانة المهاجرة"]], "a": 2, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Functional (follicular and corpus luteum). Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.56).", "الإجابة الصحيحة: الوظيفي (الجريبي والجسم الأصفر). المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.56)."], "pg": "p.56"}, {"q": "Which is an EMERGENCY sign in an ovarian cyst?", "qa": "أي علامة تعد طوارئ في الكيس المبيضي؟", "o": [["Occasional frequent urination", "كثرة تبول عرضية"], ["Irregular periods", "دورات غير منتظمة"], ["Mild bloating", "انتفاخ خفيف"], ["Sudden severe abdominal pain with fever", "ألم بطني مفاجئ شديد مع حمى"]], "a": 3, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Sudden severe abdominal pain with fever. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.58).", "الإجابة الصحيحة: ألم بطني مفاجئ شديد مع حمى. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.58)."], "pg": "p.58"}, {"q": "Which surgery removes the cyst but keeps the ovary?", "qa": "أي جراحة تزيل الكيس وتبقي المبيض؟", "o": [["Laparoscopic cystectomy", "استئصال الكيس بالمنظار"], ["Hysterectomy", "استئصال الرحم"], ["Mastectomy", "استئصال الثدي"], ["Oophorectomy", "استئصال المبيض"]], "a": 0, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Laparoscopic cystectomy. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.59).", "الإجابة الصحيحة: استئصال الكيس بالمنظار. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.59)."], "pg": "p.59"}, {"q": "Hormonal contraceptive pills in ovarian cysts are used to:", "qa": "تستخدم حبوب منع الحمل الهرمونية في الأكياس المبيضية لـ:", "o": [["Cause infertility", "إحداث العقم"], ["Prevent new cysts", "منع ظهور أكياس جديدة"], ["Cure cancer", "علاج السرطان"], ["Increase bleeding", "زيادة النزيف"]], "a": 1, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Prevent new cysts. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.59).", "الإجابة الصحيحة: منع ظهور أكياس جديدة. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.59)."], "pg": "p.59"}, {"q": "What is a key nursing priority for ovarian cyst patients?", "qa": "ما أولوية التمريض الأساسية لمريضات الكيس المبيضي؟", "o": [["Ignore pain", "تجاهل الألم"], ["Avoid all check-ups", "تجنب كل الفحوصات"], ["Watch for rupture or torsion", "مراقبة التمزق أو الالتواء"], ["Restrict all food", "منع الطعام تماما"]], "a": 2, "sec": ["Fibroids, prolapse and ovarian cysts", "الأورام الليفية والهبوط والأكياس المبيضية"], "ex": ["Correct answer: Watch for rupture or torsion. Source: lecture section \"Fibroids, prolapse and ovarian cysts\" (p.60).", "الإجابة الصحيحة: مراقبة التمزق أو الالتواء. المصدر: قسم \"الأورام الليفية والهبوط والأكياس المبيضية\" في المحاضرة (p.60)."], "pg": "p.60"}, {"q": "Which type of vaginitis is caused by Gardnerella and has a fishy odor?", "qa": "أي نوع من التهاب المهبل تسببه Gardnerella وله رائحة سمكية؟", "o": [["Trichomoniasis", "داء المشعرات"], ["Herpes", "الهربس"], ["Candidiasis", "داء المبيضات"], ["Bacterial vaginosis", "التهاب المهبل البكتيري"]], "a": 3, "sec": ["Genital tract infections", "التهابات الجهاز التناسلي"], "ex": ["Correct answer: Bacterial vaginosis. Source: lecture section \"Genital tract infections\" (p.42).", "الإجابة الصحيحة: التهاب المهبل البكتيري. المصدر: قسم \"التهابات الجهاز التناسلي\" في المحاضرة (p.42)."], "pg": "p.42"}, {"q": "In bacterial vaginosis, what is the vaginal pH?", "qa": "في التهاب المهبل البكتيري، ما درجة حموضة المهبل؟", "o": [["Above 4.5", "أعلى من 4.5"], ["Exactly 7", "7 بالضبط"], ["Exactly 1", "1 بالضبط"], ["Below 3", "أقل من 3"]], "a": 0, "sec": ["Genital tract infections", "التهابات الجهاز التناسلي"], "ex": ["Correct answer: Above 4.5. Source: lecture section \"Genital tract infections\" (p.42).", "الإجابة الصحيحة: أعلى من 4.5. المصدر: قسم \"التهابات الجهاز التناسلي\" في المحاضرة (p.42)."], "pg": "p.42"}, {"q": "Thick white curd-like discharge with itching is typical of:", "qa": "الإفراز الأبيض السميك الشبيه بالجبن مع الحكة نموذجي لـ:", "o": [["Cervical cancer", "سرطان عنق الرحم"], ["Candidiasis", "داء المبيضات"], ["Trichomoniasis", "داء المشعرات"], ["Bacterial vaginosis", "التهاب المهبل البكتيري"]], "a": 1, "sec": ["Genital tract infections", "التهابات الجهاز التناسلي"], "ex": ["Correct answer: Candidiasis. Source: lecture section \"Genital tract infections\" (p.42).", "الإجابة الصحيحة: داء المبيضات. المصدر: قسم \"التهابات الجهاز التناسلي\" في المحاضرة (p.42)."], "pg": "p.42"}, {"q": "Frothy yellow-green discharge with strong odor suggests:", "qa": "الإفراز الرغوي الأصفر المخضر برائحة قوية يشير إلى:", "o": [["Fibroid", "الورم الليفي"], ["Candidiasis", "داء المبيضات"], ["Trichomoniasis", "داء المشعرات"], ["Menopause", "سن اليأس"]], "a": 2, "sec": ["Genital tract infections", "التهابات الجهاز التناسلي"], "ex": ["Correct answer: Trichomoniasis. Source: lecture section \"Genital tract infections\" (p.43).", "الإجابة الصحيحة: داء المشعرات. المصدر: قسم \"التهابات الجهاز التناسلي\" في المحاضرة (p.43)."], "pg": "p.43"}, {"q": "Fluconazole for candidiasis is given as:", "qa": "يعطى الفلوكونازول لداء المبيضات على شكل:", "o": [["500 mg twice daily for 7 days", "500 ملغ مرتين يوميا لمدة 7 أيام"], ["100 mg twice daily for 7 days", "100 ملغ مرتين يوميا لمدة 7 أيام"], ["500 mg IM single dose", "500 ملغ عضليا جرعة واحدة"], ["150 mg single oral dose", "150 ملغ جرعة فموية واحدة"]], "a": 3, "sec": ["Genital tract infections", "التهابات الجهاز التناسلي"], "ex": ["Correct answer: 150 mg single oral dose. Source: lecture section \"Genital tract infections\" (p.43).", "الإجابة الصحيحة: 150 ملغ جرعة فموية واحدة. المصدر: قسم \"التهابات الجهاز التناسلي\" في المحاضرة (p.43)."], "pg": "p.43"}, {"q": "Which is a risk factor for PID?", "qa": "أي عامل من عوامل خطر الالتهاب الحوضي؟", "o": [["Multiple sexual partners", "تعدد الشركاء الجنسيين"], ["Eating vegetables", "تناول الخضروات"], ["Walking daily", "المشي اليومي"], ["Good hand hygiene", "نظافة اليدين الجيدة"]], "a": 0, "sec": ["Genital tract infections", "التهابات الجهاز التناسلي"], "ex": ["Correct answer: Multiple sexual partners. Source: lecture section \"Genital tract infections\" (p.44).", "الإجابة الصحيحة: تعدد الشركاء الجنسيين. المصدر: قسم \"التهابات الجهاز التناسلي\" في المحاضرة (p.44)."], "pg": "p.44"}, {"q": "What does electrocautery use to destroy tissue?", "qa": "ما الذي يستخدمه الكي الكهربائي لتدمير الأنسجة؟", "o": [["A laser beam only", "شعاع ليزر فقط"], ["A heated probe", "مسبار ساخن"], ["Liquid nitrogen", "النيتروجين السائل"], ["Silver nitrate", "نترات الفضة"]], "a": 1, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: A heated probe. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.64).", "الإجابة الصحيحة: مسبار ساخن. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.64)."], "pg": "p.64"}, {"q": "Which cautery method uses liquid nitrogen?", "qa": "أي طريقة كي تستخدم النيتروجين السائل؟", "o": [["Laser cautery", "الكي بالليزر"], ["Electrocautery", "الكي الكهربائي"], ["Cryocautery", "كي التبريد"], ["Chemical cautery", "الكي الكيميائي"]], "a": 2, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: Cryocautery. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.64).", "الإجابة الصحيحة: كي التبريد. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.64)."], "pg": "p.64"}, {"q": "In D&C, what is used to dilate the cervix?", "qa": "في توسيع وكشط الرحم، ما المستخدم لتوسيع عنق الرحم؟", "o": [["Speculum only", "المنظار فقط"], ["Suction cup", "كأس شفط"], ["Forceps only", "ملقط فقط"], ["Hegar dilators", "موسعات هيغار"]], "a": 3, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: Hegar dilators. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.65).", "الإجابة الصحيحة: موسعات هيغار. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.65)."], "pg": "p.65"}, {"q": "Which is a DIAGNOSTIC indication for D&C?", "qa": "أي من التالي دواعي تشخيصية لتوسيع وكشط الرحم؟", "o": [["Abnormal bleeding or endometrial biopsy", "نزيف غير طبيعي أو خزعة بطانة"], ["Uterine polyps only", "الزوائد الرحمية فقط"], ["Incomplete abortion", "الإجهاض غير الكامل"], ["Retained products", "بقايا الحمل"]], "a": 0, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: Abnormal bleeding or endometrial biopsy. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.65).", "الإجابة الصحيحة: نزيف غير طبيعي أو خزعة بطانة. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.65)."], "pg": "p.65"}, {"q": "After D&C, where is the scraped tissue sent?", "qa": "بعد توسيع وكشط الرحم، إلى أين يرسل النسيج المكشوط؟", "o": [["Discarded", "يتلف"], ["To histology", "للفحص النسيجي"], ["Given back to the patient", "يعاد للمريضة"], ["To the laundry", "إلى المغسلة"]], "a": 1, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: To histology. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.65).", "الإجابة الصحيحة: للفحص النسيجي. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.65)."], "pg": "p.65"}, {"q": "Hysterectomy that removes the uterus and both ovaries and tubes is called:", "qa": "استئصال الرحم مع القناتين والمبيضين يسمى:", "o": [["Subtotal", "الجزئي"], ["Total", "الكلي"], ["Total with BSO", "الكلي مع استئصال القناتين والمبيضين"], ["Radical", "الجذري"]], "a": 2, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: Total with BSO. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.66).", "الإجابة الصحيحة: الكلي مع استئصال القناتين والمبيضين. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.66)."], "pg": "p.66"}, {"q": "Which item is part of the sterile tray for intra-operative care?", "qa": "أي عنصر ضمن الصينية المعقمة للرعاية أثناء العملية؟", "o": [["Television", "تلفاز"], ["Pillows only", "وسادات فقط"], ["Coffee cup", "كوب القهوة"], ["Tenaculum", "الملقط الممسك"]], "a": 3, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: Tenaculum. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.67).", "الإجابة الصحيحة: الملقط الممسك. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.67)."], "pg": "p.67"}, {"q": "How many hours of fasting (NPO) are usually required before surgery?", "qa": "كم ساعة صيام (NPO) تطلب عادة قبل الجراحة؟", "o": [["6 to 8", "من 6 إلى 8"], ["12 to 14", "من 12 إلى 14"], ["24 to 36", "من 24 إلى 36"], ["1 to 2", "من 1 إلى 2"]], "a": 0, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: 6 to 8. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.68).", "الإجابة الصحيحة: من 6 إلى 8. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.68)."], "pg": "p.68"}, {"q": "What should be checked every 15 minutes right after surgery?", "qa": "ما الذي يجب فحصه كل 15 دقيقة مباشرة بعد العملية؟", "o": [["Hair color", "لون الشعر"], ["Vital signs", "العلامات الحيوية"], ["Shoe size", "مقاس الحذاء"], ["Television program", "البرنامج التلفزيوني"]], "a": 1, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: Vital signs. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.70).", "الإجابة الصحيحة: العلامات الحيوية. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.70)."], "pg": "p.70"}, {"q": "After hysterectomy, how long should there be no heavy lifting?", "qa": "بعد استئصال الرحم، كم مدة عدم رفع الأثقال؟", "o": [["1 week", "أسبوع"], ["2 weeks", "أسبوعان"], ["6 weeks", "6 أسابيع"], ["12 weeks", "12 أسبوعا"]], "a": 2, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: 6 weeks. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.71).", "الإجابة الصحيحة: 6 أسابيع. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.71)."], "pg": "p.71"}, {"q": "Which finding means the patient must return to hospital after surgery?", "qa": "أي علامة تعني أن المريضة يجب أن تعود للمستشفى بعد العملية؟", "o": [["Feeling sleepy", "الشعور بالنعاس"], ["Light walking", "المشي الخفيف"], ["Drinking water", "شرب الماء"], ["Fever above 38 °C", "حمى فوق 38 درجة مئوية"]], "a": 3, "sec": ["Cautery, D&C and hysterectomy", "الكي والكشط واستئصال الرحم"], "ex": ["Correct answer: Fever above 38 °C. Source: lecture section \"Cautery, D&C and hysterectomy\" (p.72).", "الإجابة الصحيحة: حمى فوق 38 درجة مئوية. المصدر: قسم \"الكي والكشط واستئصال الرحم\" في المحاضرة (p.72)."], "pg": "p.72"}, {"q": "What is the definition of menopause in this lecture?", "qa": "ما تعريف انقطاع الطمث في هذه المحاضرة؟", "o": [["End of monthly periods because the ovaries stop working", "انتهاء الدورات الشهرية لتوقف المبيضين"], ["Pregnancy onset", "بداية الحمل"], ["Stopping of breastfeeding", "توقف الرضاعة"], ["Start of puberty", "بداية البلوغ"]], "a": 0, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: End of monthly periods because the ovaries stop working. Source: lecture section \"Menopause\" (p.74).", "الإجابة الصحيحة: انتهاء الدورات الشهرية لتوقف المبيضين. المصدر: قسم \"سن اليأس\" في المحاضرة (p.74)."], "pg": "p.74"}, {"q": "After how many months without a period is menopause confirmed?", "qa": "بعد كم شهرا بدون دورة يتأكد انقطاع الطمث؟", "o": [["6 months", "6 أشهر"], ["12 months", "12 شهرا"], ["24 months", "24 شهرا"], ["3 months", "3 أشهر"]], "a": 1, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: 12 months. Source: lecture section \"Menopause\" (p.76).", "الإجابة الصحيحة: 12 شهرا. المصدر: قسم \"سن اليأس\" في المحاضرة (p.76)."], "pg": "p.76"}, {"q": "What is the average age range of menopause?", "qa": "ما متوسط الفئة العمرية لانقطاع الطمث؟", "o": [["15 to 20", "من 15 إلى 20"], ["25 to 35", "من 25 إلى 35"], ["45 to 55", "من 45 إلى 55"], ["60 to 70", "من 60 إلى 70"]], "a": 2, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: 45 to 55. Source: lecture section \"Menopause\" (p.76).", "الإجابة الصحيحة: من 45 إلى 55. المصدر: قسم \"سن اليأس\" في المحاضرة (p.76)."], "pg": "p.76"}, {"q": "What is the stage before menopause that can last several years called?", "qa": "ما اسم المرحلة السابقة لانقطاع الطمث والتي قد تستمر عدة سنوات؟", "o": [["Postmenopause", "ما بعد انقطاع الطمث"], ["Menarche", "البلوغ"], ["Pubertal stage", "مرحلة البلوغ"], ["Perimenopause", "ما قبل انقطاع الطمث"]], "a": 3, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: Perimenopause. Source: lecture section \"Menopause\" (p.77).", "الإجابة الصحيحة: ما قبل انقطاع الطمث. المصدر: قسم \"سن اليأس\" في المحاضرة (p.77)."], "pg": "p.77"}, {"q": "Menopause before age 40 is called:", "qa": "انقطاع الطمث قبل سن 40 يسمى:", "o": [["Premature", "مبكرا جدا"], ["Surgical", "جراحيا"], ["Induced by drugs only", "محفزا بالأدوية فقط"], ["Natural", "طبيعيا"]], "a": 0, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: Premature. Source: lecture section \"Menopause\" (p.78).", "الإجابة الصحيحة: مبكرا جدا. المصدر: قسم \"سن اليأس\" في المحاضرة (p.78)."], "pg": "p.78"}, {"q": "Surgical menopause happens after:", "qa": "يحدث انقطاع الطمث الجراحي بعد:", "o": [["Pregnancy", "الحمل"], ["Removal of both ovaries", "إزالة المبيضين معا"], ["Normal aging", "الشيخوخة الطبيعية"], ["Taking vitamins", "تناول الفيتامينات"]], "a": 1, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: Removal of both ovaries. Source: lecture section \"Menopause\" (p.78).", "الإجابة الصحيحة: إزالة المبيضين معا. المصدر: قسم \"سن اليأس\" في المحاضرة (p.78)."], "pg": "p.78"}, {"q": "During menopause, which hormone rises as the brain tries to stimulate the ovaries?", "qa": "أي هرمون يرتفع في سن اليأس لأن الدماغ يحاول تحفيز المبيضين؟", "o": [["Thyroxine only", "الثيروكسين فقط"], ["Cortisol only", "الكورتيزول فقط"], ["FSH", "FSH"], ["Insulin", "الأنسولين"]], "a": 2, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: FSH. Source: lecture section \"Menopause\" (p.79).", "الإجابة الصحيحة: FSH. المصدر: قسم \"سن اليأس\" في المحاضرة (p.79)."], "pg": "p.79"}, {"q": "Which is a common symptom of menopause?", "qa": "أي من التالي عرض شائع لسن اليأس؟", "o": [["Hair growth on palms", "نمو الشعر على الكفين"], ["Increased appetite only", "زيادة الشهية فقط"], ["Blurred vision only", "تشوش الرؤية فقط"], ["Hot flushes", "الهبات الساخنة"]], "a": 3, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: Hot flushes. Source: lecture section \"Menopause\" (p.80).", "الإجابة الصحيحة: الهبات الساخنة. المصدر: قسم \"سن اليأس\" في المحاضرة (p.80)."], "pg": "p.80"}, {"q": "Which long-term effect of low estrogen affects bones?", "qa": "أي تأثير طويل المدى لانخفاض الإستروجين يصيب العظام؟", "o": [["Osteoporosis", "هشاشة العظام"], ["Acne", "حب الشباب"], ["Hair loss", "تساقط الشعر"], ["Cavities", "تسوس الأسنان"]], "a": 0, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: Osteoporosis. Source: lecture section \"Menopause\" (p.81).", "الإجابة الصحيحة: هشاشة العظام. المصدر: قسم \"سن اليأس\" في المحاضرة (p.81)."], "pg": "p.81"}, {"q": "Which test is used to measure bone density in menopause?", "qa": "أي فحص يستخدم لقياس كثافة العظام في سن اليأس؟", "o": [["KOH test", "فحص KOH"], ["DEXA", "DEXA"], ["Pap smear", "مسحة عنق الرحم"], ["CBC", "تعداد الدم"]], "a": 1, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: DEXA. Source: lecture section \"Menopause\" (p.82).", "الإجابة الصحيحة: DEXA. المصدر: قسم \"سن اليأس\" في المحاضرة (p.82)."], "pg": "p.82"}, {"q": "Which is a risk of hormone therapy in this lecture?", "qa": "ما الخطر المذكور للعلاج الهرموني في هذه المحاضرة؟", "o": [["Stronger bones only", "عظام أقوى فقط"], ["Better eyesight", "تحسن النظر"], ["Stroke", "السكتة الدماغية"], ["Improved memory", "تحسن الذاكرة"]], "a": 2, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: Stroke. Source: lecture section \"Menopause\" (p.85).", "الإجابة الصحيحة: السكتة الدماغية. المصدر: قسم \"سن اليأس\" في المحاضرة (p.85)."], "pg": "p.85"}, {"q": "Hormone therapy should be avoided in which condition?", "qa": "متى يمنع العلاج الهرموني؟", "o": [["Insomnia", "الأرق"], ["Mood changes", "تغير المزاج"], ["Hot flushes", "الهبات الساخنة"], ["Breast cancer", "سرطان الثدي"]], "a": 3, "sec": ["Menopause", "سن اليأس"], "ex": ["Correct answer: Breast cancer. Source: lecture section \"Menopause\" (p.85).", "الإجابة الصحيحة: سرطان الثدي. المصدر: قسم \"سن اليأس\" في المحاضرة (p.85)."], "pg": "p.85"}];
+</script>
+<script>
+/* ---------------- game engine ---------------- */
+(() => {
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let CW=0, CH=0, DPR=1;
+function resize(){
+  DPR = window.devicePixelRatio || 1;
+  CW = window.innerWidth; CH = window.innerHeight;
+  canvas.width = CW*DPR; canvas.height = CH*DPR;
+  canvas.style.width = CW+'px'; canvas.style.height = CH+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize); resize();
+
+const LANES = 4, GAP_NEXT = 1500, APPROACH_SPEED_MIN = 430;
+const $ = id => document.getElementById(id);
+const el = { score:$('score'), coins:$('coins'), hearts:$('hearts'), qpanel:$('qpanel'), qtext:$('qtext'), qtextar:$('qtextar'),
+  opts:$('opts'), timerfill:$('timerfill'), explain:$('explain'), banner:$('banner'), exCorrect:$('exCorrect'), exCorrectAr:$('exCorrectAr'),
+  exEn:$('exEn'), exAr:$('exAr'), exSec:$('exSec'), contBtn:$('contBtn'), final:$('final'), start:$('start') };
+
+let S = null;   // game state
+let lastMissedIdx = [];
+
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function track(){
+  const w = Math.min(CW*0.94, 480);
+  const left = (CW-w)/2;
+  return {left, w, lw: w/LANES};
+}
+function laneX(i){ const t=track(); return t.left + t.lw*(i+0.5); }
+function runnerY(){ return CH*0.86; }
+function gateY(){ return CH*0.58; }
+
+function newGame(indices){
+  S = {
+    phase:'idle', lane:1, runX:0, runTargetX:0, dist:0, nextQ:320,
+    spd:380, coins:[], gates:[], lives:3, score:0, correct:0, coinCount:0,
+    deck:shuffle(indices), cur:null, qIdx:-1, timeLeft:15, chosen:-1, missed:[],
+    stepT:0, coinT:0, legT:0, shake:0, flash:0, resolveT:0, answered:false
+  };
+  S.runX = laneX(S.lane); S.runTargetX = S.runX;
+  updateHud();
+}
+
+function updateHud(){
+  el.score.textContent = S.score;
+  el.coins.textContent = S.coinCount;
+  let h=''; for(let i=0;i<3;i++) h += i<S.lives ? '❤️' : '🖤';
+  el.hearts.textContent = h;
+}
+
+function startQuestion(){
+  if(S.deck.length===0){ endGame(); return; }
+  S.qIdx = S.deck.shift();
+  S.cur = QS[S.qIdx];
+  S.phase = 'question';
+  S.timeLeft = 25; S.chosen = -1; S.answered=false;
+  el.qtext.textContent = S.cur.q;
+  el.qtextar.textContent = S.cur.qa;
+  el.opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  S.cur.o.forEach((o,i)=>{
+    const d = document.createElement('div');
+    d.className='opt'; d.id='opt'+i;
+    d.innerHTML = `<b>${letters[i]}</b><div>${escapeHtml(o[0])}<span class="ar">${escapeHtml(o[1])}</span></div>`;
+    el.opts.appendChild(d);
+  });
+  el.qpanel.style.display='block';
+  // gates are already placed at gateY()
+}
+
+function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function beginApproach(){
+  S.phase='approach';
+  S.gates = [0,1,2,3].map(i=>({lane:i, y:-160}));
+}
+
+function lockLane(lane){
+  if(S.phase!=='question' || S.answered) return;
+  S.chosen = lane;
+  S.answered = true;
+  S.phase = 'pass';
+  highlightChoice(lane);
+}
+function highlightChoice(lane){
+  for(let i=0;i<LANES;i++){ const d=$('opt'+i); if(d) d.classList.toggle('sel', i===lane); }
+}
+
+function timeoutAnswer(){
+  if(S.answered) return;
+  S.answered = true; S.chosen = -1; S.phase='pass';
+}
+
+function resolve(){
+  const correct = S.chosen===S.cur.a;
+  S.phase='resolved';
+  el.qpanel.style.display='none';
+  S.gates = [];
+  if(correct){
+    S.score += 10; S.correct++; S.flash = 1;
+  } else {
+    S.lives = Math.max(0,S.lives-1); S.shake = 1;
+    if(!S.missed.includes(S.qIdx)) S.missed.push(S.qIdx);
+  }
+  updateHud();
+  const timeout = S.chosen===-1;
+  el.banner.className = 'banner ' + (correct?'ok':'bad');
+  el.banner.textContent = correct ? '✅ Correct! +10 · صحيح! +10' : (timeout ? '⏰ Time out · انتهى الوقت' : '❌ Wrong · خطأ');
+  const cIdx = S.cur.a;
+  el.exCorrect.textContent = S.cur.o[cIdx][0];
+  el.exCorrectAr.textContent = S.cur.o[cIdx][1];
+  el.exEn.textContent = S.cur.ex[0];
+  el.exAr.textContent = S.cur.ex[1];
+  el.exSec.textContent = S.cur.sec[0] + '  ·  ' + S.cur.sec[1] + '  ·  ' + S.cur.pg;
+  el.explain.style.display='flex';
+  el.contBtn.disabled=false;
+  el.contBtn.focus();
+}
+
+function continueAfterExplain(){
+  el.explain.style.display='none';
+  if(S.lives<=0 || (S.deck.length===0)){ endGame(); return; }
+  S.gates=[]; S.phase='run'; S.nextQ = S.dist + GAP_NEXT;
+}
+
+function endGame(){
+  S.phase='over';
+  el.qpanel.style.display='none';
+  el.explain.style.display='none';
+  el.final.style.display='flex';
+  $('fScore').textContent = S.score;
+  $('fCorrect').textContent = S.correct + ' / ' + (S.correct + S.missed.length);
+  $('fCoins').textContent = S.coinCount;
+  const outOfTotal = S.lives<=0 ? 'Out of lives.' : 'You finished the deck!';
+  $('finalMsg').textContent = outOfTotal + ' · ' + (S.lives<=0 ? 'انتهت الحياة.' : 'انتهت الأسئلة!');
+  const topicCount = {};
+  S.missed.forEach(i=>{ const k=QS[i].sec[0]; topicCount[k]=(topicCount[k]||0)+1; });
+  const tb = $('topics'); tb.innerHTML='';
+  const keys = Object.keys(topicCount);
+  if(!keys.length){ tb.innerHTML='<div class="lbl">No missed topics. Perfect! · لا توجد أخطاء 🎉</div>'; }
+  keys.sort((a,b)=>topicCount[b]-topicCount[a]).forEach(k=>{
+    const idx = QS.findIndex(q=>q.sec[0]===k);
+    const ar = QS[idx].sec[1];
+    const d=document.createElement('div'); d.className='topic';
+    d.innerHTML = `<span>${escapeHtml(k)}<br><span dir="rtl" style="font-size:12px">${escapeHtml(ar)}</span></span><b>× ${topicCount[k]}</b>`;
+    tb.appendChild(d);
+  });
+  const ml=$('mlist'); ml.innerHTML='';
+  S.missed.forEach(i=>{ const li=document.createElement('li'); li.textContent=QS[i].q; ml.appendChild(li); });
+  lastMissedIdx = S.missed.slice();
+  $('retryBtn').disabled = lastMissedIdx.length===0;
+}
+
+/* ---------------- loop ---------------- */
+let last = performance.now();
+function frame(t){
+  const dt = Math.min(0.05, (t-last)/1000); last=t;
+  if(S && S.phase!=='idle') update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function update(dt){
+  const spdNow = S.spd + Math.min(150, S.dist*0.012);
+  S.legT += dt*(S.phase==='run'?12:0);
+  S.shake = Math.max(0,S.shake-dt*2.5);
+  S.flash = Math.max(0,S.flash-dt*2.5);
+  // smooth runner x
+  S.runX += (S.runTargetX - S.runX)*Math.min(1, dt*16);
+
+  if(S.phase==='run'){
+    S.dist += spdNow*dt;
+    S.coinT += dt;
+    if(S.coinT > 0.55){ S.coinT=0; S.coins.push({lane:Math.floor(Math.random()*LANES), y:-30, got:false}); }
+    if(S.dist >= S.nextQ) beginApproach();
+  } else if(S.phase==='approach'){
+    S.dist += spdNow*dt;
+    S.gates.forEach(g=>{ g.y += Math.max(APPROACH_SPEED_MIN, spdNow)*dt; });
+    if(S.gates[0].y >= gateY()){ S.gates.forEach(g=>g.y=gateY()); startQuestion(); }
+  } else if(S.phase==='question'){
+    S.timeLeft -= dt;
+    el.timerfill.style.width = Math.max(0,S.timeLeft/25*100)+'%';
+    el.timerfill.style.background = S.timeLeft>12 ? 'linear-gradient(90deg,#3ddc84,#a3e635)' : (S.timeLeft>6 ? 'linear-gradient(90deg,#ffd23f,#f59e0b)' : 'linear-gradient(90deg,#ff5c5c,#dc2626)');
+    if(S.timeLeft<=0) timeoutAnswer();
+  } else if(S.phase==='pass'){
+    // runner goes through the chosen lane
+    if(S.chosen>=0) S.runTargetX = laneX(S.chosen);
+    S.gates.forEach(g=>{ g.y += Math.max(APPROACH_SPEED_MIN, spdNow)*dt*1.2; });
+    S.dist += spdNow*dt;
+    if(S.gates[0].y >= runnerY()-18){ resolve(); }
+  }
+  // coins move with the world
+  if(S.phase!=='over' && S.phase!=='idle'){
+    const move = (S.phase==='question'||S.phase==='resolved') ? 0 : spdNow*dt;
+    S.coins.forEach(c=>{
+      c.y += move;
+      if(!c.got && Math.abs(c.y-runnerY())<22 && c.lane===S.lane){ c.got=true; S.coinCount++; updateHud(); }
+    });
+    S.coins = S.coins.filter(c=>c.y<CH+40 && !c.got);
+  }
+  // runner's logical lane follows target
+  if(S.phase==='run' || S.phase==='approach' || S.phase==='question'){
+    S.runTargetX = laneX(S.lane);
+  }
+}
+
+function drawBackground(){
+  const g = ctx.createLinearGradient(0,0,0,CH);
+  g.addColorStop(0,'#2a0a5e'); g.addColorStop(0.5,'#7b2cbf'); g.addColorStop(1,'#ff6ec7');
+  ctx.fillStyle=g; ctx.fillRect(0,0,CW,CH);
+  // sun
+  ctx.fillStyle='rgba(255,210,63,.35)'; ctx.beginPath(); ctx.arc(CW/2, CH*0.2, Math.min(CW,CH)*0.18, 0, Math.PI*2); ctx.fill();
+  // ground / track
+  const t=track();
+  ctx.fillStyle='#3b1b5c'; ctx.fillRect(t.left-10, 0, t.w+20, CH);
+  for(let i=0;i<LANES;i++){
+    ctx.fillStyle = i%2 ? 'rgba(76,201,240,.18)' : 'rgba(255,110,199,.16)';
+    ctx.fillRect(t.left+t.lw*i, 0, t.lw, CH);
+  }
+  // moving dashes
+  const off = (S ? S.dist : 0) % 60;
+  ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=2; ctx.setLineDash([22,18]);
+  for(let i=1;i<LANES;i++){
+    ctx.beginPath(); ctx.moveTo(t.left+t.lw*i, -60+off); ctx.lineTo(t.left+t.lw*i, CH); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+function drawGate(g){
+  const x0 = track().left + track().lw*g.lane + 8;
+  const w = track().lw-16;
+  const col = ['#22d3ee','#f472b6','#facc15','#a3e635'][g.lane];
+  ctx.fillStyle = col; ctx.strokeStyle='#fff'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, g.y-26, w, 52, 12) : ctx.rect(x0,g.y-26,w,52);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#1b0f2e'; ctx.font='bold 24px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('ABCD'[g.lane], x0+w/2, g.y);
+}
+
+function drawCoin(c){
+  const x = laneX(c.lane), y=c.y;
+  ctx.beginPath(); ctx.fillStyle='#ffd23f'; ctx.arc(x,y,11,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#b45309'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='#fff7c2'; ctx.beginPath(); ctx.arc(x-3,y-3,3,0,Math.PI*2); ctx.fill();
+}
+
+function drawRunner(){
+  const x = S.runX + (S.shake>0 ? Math.sin(S.shake*40)*6 : 0);
+  const y = runnerY();
+  const running = S.phase==='run' || S.phase==='approach' || S.phase==='pass';
+  const step = running ? Math.sin(S.legT*2) : 0;
+  const wag = Math.sin(S.legT*1.6);
+  const bodyCol = S.flash>0 ? '#6ee7b7' : (S.shake>0 ? '#fca5a5' : '#ffa94d');
+  ctx.lineCap='round';
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y+30, 22, 6, 0, 0, Math.PI*2); ctx.fill();
+  // tail
+  ctx.strokeStyle='#e07a00'; ctx.lineWidth=7;
+  ctx.beginPath(); ctx.moveTo(x-14, y+6); ctx.quadraticCurveTo(x-34, y-2+wag*10, x-30, y-20+wag*12); ctx.stroke();
+  // back legs
+  ctx.strokeStyle='#e07a00'; ctx.lineWidth=8;
+  ctx.beginPath(); ctx.moveTo(x-8, y+12); ctx.lineTo(x-8-step*7, y+30); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x+8, y+12); ctx.lineTo(x+8+step*7, y+30); ctx.stroke();
+  // body
+  ctx.fillStyle=bodyCol; ctx.beginPath(); ctx.ellipse(x, y+4, 18, 14, 0, 0, Math.PI*2); ctx.fill();
+  // belly
+  ctx.fillStyle='#fff4e6'; ctx.beginPath(); ctx.ellipse(x, y+8, 9, 8, 0, 0, Math.PI*2); ctx.fill();
+  // scarf
+  ctx.fillStyle='#7c3aed'; ctx.beginPath(); ctx.ellipse(x, y-4, 15, 5, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fbbf24'; ctx.fillRect(x+6, y-2, 6, 12);
+  // head
+  ctx.fillStyle=bodyCol; ctx.beginPath(); ctx.arc(x, y-16, 17, 0, Math.PI*2); ctx.fill();
+  // ears
+  ctx.fillStyle=bodyCol;
+  ctx.beginPath(); ctx.moveTo(x-15,y-26); ctx.lineTo(x-17,y-41); ctx.lineTo(x-4,y-30); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x+15,y-26); ctx.lineTo(x+17,y-41); ctx.lineTo(x+4,y-30); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#ffb3c7';
+  ctx.beginPath(); ctx.moveTo(x-13,y-28); ctx.lineTo(x-15,y-37); ctx.lineTo(x-6,y-30); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x+13,y-28); ctx.lineTo(x+15,y-37); ctx.lineTo(x+6,y-30); ctx.closePath(); ctx.fill();
+  // stripes on forehead
+  ctx.strokeStyle='#c2410c'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x-3,y-30); ctx.lineTo(x-3,y-26); ctx.moveTo(x+3,y-30); ctx.lineTo(x+3,y-26); ctx.moveTo(x,y-31); ctx.lineTo(x,y-26); ctx.stroke();
+  // big eyes
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x-6, y-17, 6, 0, Math.PI*2); ctx.arc(x+6, y-17, 6, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1f1f2e'; ctx.beginPath(); ctx.arc(x-5, y-16, 3.4, 0, Math.PI*2); ctx.arc(x+7, y-16, 3.4, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x-4, y-18, 1.2, 0, Math.PI*2); ctx.arc(x+8, y-18, 1.2, 0, Math.PI*2); ctx.fill();
+  // blush
+  ctx.fillStyle='rgba(255,105,140,.55)'; ctx.beginPath(); ctx.ellipse(x-11, y-10, 3.5, 2.2, 0, 0, Math.PI*2); ctx.ellipse(x+11, y-10, 3.5, 2.2, 0, 0, Math.PI*2); ctx.fill();
+  // nose + mouth
+  ctx.fillStyle='#ff6b8b'; ctx.beginPath(); ctx.moveTo(x-2.5,y-11); ctx.lineTo(x+2.5,y-11); ctx.lineTo(x,y-8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#7c2d12'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(x,y-8); ctx.quadraticCurveTo(x-3,y-5,x-5,y-7); ctx.moveTo(x,y-8); ctx.quadraticCurveTo(x+3,y-5,x+5,y-7); ctx.stroke();
+  // whiskers
+  ctx.strokeStyle='rgba(124,45,18,.6)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(x-10,y-9); ctx.lineTo(x-22,y-11); ctx.moveTo(x-10,y-7); ctx.lineTo(x-22,y-6);
+  ctx.moveTo(x+10,y-9); ctx.lineTo(x+22,y-11); ctx.moveTo(x+10,y-7); ctx.lineTo(x+22,y-6); ctx.stroke();
+}
+
+function draw(){
+  ctx.clearRect(0,0,CW,CH);
+  drawBackground();
+  if(!S || S.phase==='idle'){ return; }
+  S.coins.forEach(drawCoin);
+  if(S.gates && S.gates.length){ S.gates.forEach(drawGate); }
+  drawRunner();
+}
+
+function tapKeys(){}
+
+/* ---------------- input ---------------- */
+function moveLane(dir){
+  if(!S) return;
+  if(S.phase==='question' && !S.answered){
+    const nl = Math.max(0,Math.min(LANES-1,S.lane+dir));
+    S.lane = nl; S.runTargetX = laneX(nl);
+    lockLane(nl);
+    return;
+  }
+  if(S.phase==='run' || S.phase==='approach'){
+    S.lane = Math.max(0,Math.min(LANES-1,S.lane+dir));
+    S.runTargetX = laneX(S.lane);
+  }
+}
+function confirmLane(){
+  if(!S) return;
+  if(S.phase==='question' && !S.answered) lockLane(S.lane);
+}
+window.addEventListener('keydown', e=>{
+  if(el.explain.style.display==='flex' && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); el.contBtn.click(); return; }
+  if(!S || S.phase==='over') return;
+  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ moveLane(-1); }
+  else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ moveLane(1); }
+  else if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){ confirmLane(); }
+});
+let tx=null, ty=null;
+canvas.addEventListener('touchstart', e=>{ const t=e.touches[0]; tx=t.clientX; ty=t.clientY; }, {passive:true});
+let touchAt=0;
+canvas.addEventListener('touchend', e=>{
+  if(tx===null) return;
+  touchAt=Date.now();
+  const t=e.changedTouches[0]; const dx=t.clientX-tx, dy=t.clientY-ty;
+  if(Math.abs(dx)>28 && Math.abs(dx)>Math.abs(dy)){ moveLane(dx>0?1:-1); }
+  else if(Math.abs(dx)<12 && Math.abs(dy)<12){ tapAt(t.clientX); }
+  tx=null; ty=null;
+}, {passive:true});
+function tapAt(x){
+  if(!S) return;
+  const t=track();
+  if(S.phase==='question' && !S.answered){
+    if(x<t.left) moveLane(-1); else if(x>t.left+t.w) moveLane(1); else confirmLane();
+  }
+}
+canvas.addEventListener('mousedown', e=>{
+  if(Date.now()-touchAt<700) return;
+  tapAt(e.clientX);
+});
+
+/* ---------------- buttons ---------------- */
+$('startBtn').onclick = ()=>{
+  $('start').style.display='none';
+  newGame(QS.map((_,i)=>i));
+  S.phase='run';
+  S.nextQ = 320;
+};
+el.contBtn.onclick = continueAfterExplain;
+$('againBtn').onclick = ()=>{
+  $('final').style.display='none';
+  newGame(QS.map((_,i)=>i));
+  S.phase='run';
+};
+$('retryBtn').onclick = ()=>{
+  if(!lastMissedIdx.length) return;
+  $('final').style.display='none';
+  newGame(lastMissedIdx.slice());
+  S.phase='run';
+};
+
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
